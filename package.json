@@ -1,6 +1,6 @@
 {
   "name": "awslambda-apigateway-dynamodb-serverless-offline-template",
-  "version": "4.0.1",
+  "version": "4.1.0",
   "description": "Emulate AWS λ, API Gateway & DynamoDB locally when developing",
   "repository": "<replace>",
   "author": "",
