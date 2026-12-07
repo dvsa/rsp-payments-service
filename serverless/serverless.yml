@@ -1,5 +1,13 @@
 service: rsp-payments
 
+package:
+  patterns:
+    - '!.env'
+    - '!.env.*'
+    - '!**/*.unit.js'
+    - '!test/**'
+    - '!artifacts/**'
+
 custom:
   documentation:
     models:
@@ -30,6 +38,23 @@ custom:
       - name: DeleteRequest
         description: Delete a payment for a single penalty
         schema: ${file(models/DeleteRequest.json)}
+      - name: GroupPaymentRequest
+        description: Create or extend a penalty-group payment
+        contentType: application/json
+        schema:
+          type: object
+          required: [PaymentCode, PenaltyType, PaymentDetail, PenaltyIds]
+          properties:
+            PaymentCode:
+              type: string
+            PenaltyType:
+              type: string
+            PaymentDetail:
+              type: object
+            PenaltyIds:
+              type: array
+              items:
+                type: string
     version: '1'
     title: 'RSP Payments API'
     description: 'RSP Payments api'
@@ -37,6 +62,7 @@ custom:
     start:
       port: 8000
       inMemory: true
+      sharedDb: true
       migrate: true
       seed: true
     stages:
@@ -50,15 +76,18 @@ custom:
           -
             table: groupPaymentsTable
             sources: [./mock-data/fake-group-payments.json]
+  serverless-offline:
+    host: localhost
+    reloadHandler: true
 
 plugins:
-  - serverless-dynamodb-local
-  - serverless-offline
-  - serverless-openapi-documentation
   - serverless-dotenv-plugin
+  - serverless-dynamodb
+  - serverless-offline
+  - serverless-openapi-documenter
 provider:
   name: aws
-  runtime: nodejs20.x
+  runtime: nodejs24.x
   region: eu-west-1
   stage: dev
 
@@ -68,7 +97,7 @@ functions:
     memorySize: 128
     events:
       -
-        httpApi:
+        http:
           path: payments
           method: get
           authorizer:
@@ -77,11 +106,10 @@ functions:
           documentation:
             summary: "List of Payments"
             description: "Lists of Payments"
-            requestBody:
-              description: "None"
-            requestModels:
-              application/json: "GetRequest"
             methodResponses:
+              - statusCode: 403
+                responseBody:
+                  description: "IAM authorization failure (local --noAuth bypasses this)"
               - statusCode: 200
                 responseBody:
                   description: "A list of Payments"
@@ -97,7 +125,7 @@ functions:
     memorySize: 128
     events:
       -
-        httpApi:
+        http:
           path: payments/{id}
           method: get
           authorizer:
@@ -112,11 +140,10 @@ functions:
                 schema:
                   type: "string"
                   pattern: "^[0-9]+$"
-            requestBody:
-              description: "Nothing"
-            requestModels:
-              application/json: "GetRequest"
             methodResponses:
+              - statusCode: 403
+                responseBody:
+                  description: "IAM authorization failure (local --noAuth bypasses this)"
               - statusCode: 200
                 responseBody:
                   description: "Details of the payment"
@@ -137,7 +164,7 @@ functions:
     memorySize: 128
     events:
       -
-        httpApi:
+        http:
           path: groupPayments/{id}
           method: get
           authorizer:
@@ -152,11 +179,10 @@ functions:
                 schema:
                   type: "string"
                   pattern: "^[0-9]+$"
-            requestBody:
-              description: "Nothing"
-            requestModels:
-              application/json: "GetRequest"
             methodResponses:
+              - statusCode: 403
+                responseBody:
+                  description: "IAM authorization failure (local --noAuth bypasses this)"
               - statusCode: 200
                 responseBody:
                   description: "Details of the payment"
@@ -177,7 +203,7 @@ functions:
     memorySize: 128
     events:
       -
-        httpApi:
+        http:
           path: groupPayments/{id}/{penaltyType}
           method: delete
           authorizer:
@@ -186,7 +212,7 @@ functions:
           documentation:
             summary: "Delete payment details for a penalty group"
             description: "Updates a penalty group and child documents to reflect payment deletion"
-            pathParmas:
+            pathParams:
               - name: "id"
                 description: "The penalty-group-payment id"
                 schema:
@@ -197,23 +223,26 @@ functions:
                 schema:
                   type: "string"
                   pattern: "^[0-9]+$"
-          methodResponses:
-            - statusCode: 200
-              responseBody:
-                description: "Details of the updated payment group"
-              responseModels:
-                application/json: "PaymentsResponse"
-            - statusCode: 501
-              responseBody:
-                descriptions: "501 not implemented"
-              responseModels:
-                application/json: "ErrorResponse"
+            methodResponses:
+              - statusCode: 403
+                responseBody:
+                  description: "IAM authorization failure (local --noAuth bypasses this)"
+              - statusCode: 200
+                responseBody:
+                  description: "Details of the updated payment group"
+                responseModels:
+                  application/json: "PaymentsResponse"
+              - statusCode: 501
+                responseBody:
+                  description: "501 not implemented"
+                responseModels:
+                  application/json: "ErrorResponse"
   create:
     handler: handler.create
     memorySize: 128
     events:
       -
-        httpApi:
+        http:
           path: payments
           method: post
           authorizer:
@@ -227,6 +256,9 @@ functions:
             requestModels:
               application/json: "PaymentRequest"
             methodResponses:
+              - statusCode: 403
+                responseBody:
+                  description: "IAM authorization failure (local --noAuth bypasses this)"
               - statusCode: 200
                 responseBody:
                   description: "Details of the created payment"
@@ -242,7 +274,7 @@ functions:
     memorySize: 128
     events:
       -
-        httpApi:
+        http:
           path: groupPayments
           method: post
           authorizer:
@@ -253,7 +285,12 @@ functions:
             description: "Creates a new payment"
             requestBody:
               description: "Details of payment"
+            requestModels:
+              application/json: "GroupPaymentRequest"
             methodResponses:
+              - statusCode: 403
+                responseBody:
+                  description: "IAM authorization failure (local --noAuth bypasses this)"
               - statusCode: 200
                 responseBody:
                   description: "Details of the created payment"
@@ -269,7 +306,7 @@ functions:
     memorySize: 128
     events:
       -
-        httpApi:
+        http:
           path: payments/batches
           method: post
           authorizer:
@@ -283,6 +320,9 @@ functions:
             requestModels:
               application/json: "PaymentRequest"
             methodResponses:
+              - statusCode: 403
+                responseBody:
+                  description: "IAM authorization failure (local --noAuth bypasses this)"
               - statusCode: 200
                 responseBody:
                   description: "Details of the created payment"
@@ -298,7 +338,7 @@ functions:
     memorySize: 128
     events:
       -
-        httpApi:
+        http:
           path: payments/{id}
           method: delete
           authorizer:
@@ -318,6 +358,9 @@ functions:
             requestModels:
               application/json: "DeleteRequest"
             methodResponses:
+              - statusCode: 403
+                responseBody:
+                  description: "IAM authorization failure (local --noAuth bypasses this)"
               - statusCode: 200
                 responseBody:
                   description: "Details of the deleted payment"
@@ -333,7 +376,7 @@ functions:
     memorySize: 128
     events:
       -
-        httpApi:
+        http:
           path: payments/{id}
           method: put
           authorizer:
@@ -353,6 +396,9 @@ functions:
             requestModels:
               application/json: "PaymentRequest"
             methodResponses:
+              - statusCode: 403
+                responseBody:
+                  description: "IAM authorization failure (local --noAuth bypasses this)"
               - statusCode: 200
                 responseBody:
                   description: "Details of the updated payment"
