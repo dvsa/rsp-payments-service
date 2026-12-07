@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.1.0](https://github.com/dvsa/rsp-payments-service/compare/v4.0.1...v4.1.0) (2026-12-07)
+
+
+### Features
+
+* upgrade to node 24 use osls instead of serverless and upgrade to aws sdk3 upgrade ([#70](https://github.com/dvsa/rsp-payments-service/issues/70)) ([59b8eb1](https://github.com/dvsa/rsp-payments-service/commit/59b8eb133e6a46b61bbfc7f2a6db186db494cc60))
+
 ## [4.0.1](https://github.com/dvsa/rsp-payments-service/compare/v4.0.0...v4.0.1) (2024-08-29)
 
 
