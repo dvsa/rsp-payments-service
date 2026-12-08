@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.1.1](https://github.com/dvsa/rsp-payments-service/compare/v4.1.0...v4.1.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* add pr title check to ensure release please pr are opened ([#74](https://github.com/dvsa/rsp-payments-service/issues/74)) ([7bb9ddf](https://github.com/dvsa/rsp-payments-service/commit/7bb9ddf19847e8c2c56e34cd4741fc6f555de882))
+
 ## [4.1.0](https://github.com/dvsa/rsp-payments-service/compare/v4.0.1...v4.1.0) (2026-12-07)
 
 
